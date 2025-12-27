@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java程序设计复习工具</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --success: #22c55e;
+            --error: #ef4444;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            line-height: 1.5;
+            padding-bottom: 2rem;
+        }
+
+        /* Navbar */
+        .navbar {
+            background: white;
+            border-bottom: 1px solid var(--border);
+            padding: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .nav-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stats {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .btn-list {
+            background: #f1f5f9;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-list:hover {
+            background: #e2e8f0;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: #f1f5f9;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* Main Content */
+        .main {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        .quiz-card {
+            background: var(--card-bg);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            border: 1px solid var(--border);
+        }
+
+        .q-meta {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: #eef2ff;
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            display: inline-block;
+            margin-bottom: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            white-space: pre-wrap;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 1.25rem;
+            border: 2px solid var(--border);
+            border-radius: 1rem;
+            background: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.125rem;
+            font-weight: 500;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            background: #f5f3ff;
+        }
+
+        .option-btn .char {
+            width: 2.5rem;
+            height: 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.75rem;
+            border: 1px solid var(--border);
+            background: #f8fafc;
+            color: var(--text-muted);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* Answer States */
+        .option-btn.correct {
+            border-color: var(--success);
+            background-color: #f0fdf4;
+        }
+        .option-btn.correct .char {
+            background-color: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--error);
+            background-color: #fef2f2;
+        }
+        .option-btn.wrong .char {
+            background-color: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+        }
+
+        /* Explanation Box */
+        .explanation {
+            margin-top: 1.5rem;
+            padding: 1.5rem;
+            background: #f8fafc;
+            border-left: 4px solid var(--primary);
+            border-radius: 0.5rem 1rem 1rem 0.5rem;
+            display: none;
+        }
+
+        .explanation.show {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navigation */
+        .nav-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1.5rem;
+            gap: 1rem;
+        }
+
+        .btn-nav {
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid var(--border);
+            background: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-nav:hover:not(:disabled) {
+            background: #f8fafc;
+        }
+
+        .btn-nav:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .btn-next {
+            background: var(--primary);
+            color: white;
+            border: none;
+            flex-grow: 1;
+        }
+
+        .btn-next:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        /* Overlay & Menu */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .overlay.show {
+            display: flex;
+        }
+
+        .menu-modal {
+            background: white;
+            width: 100%;
+            max-width: 600px;
+            border-radius: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            overflow: hidden;
+        }
+
+        .menu-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+        }
+
+        .grid-container {
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(45px, 1fr));
+            gap: 0.5rem;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        .grid-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .grid-item:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .grid-item.answered {
+            background: #f0fdf4;
+            border-color: #bcf0da;
+            color: var(--success);
+        }
+
+        .grid-item.current {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .results-modal {
+            text-align: center;
+            padding: 3rem 2rem;
+        }
+
+        .score-big {
+            font-size: 4rem;
+            font-weight: 900;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="nav-container">
+        <div class="logo">
+            <span>☕</span>
+            Java复习系统
+        </div>
+        <div class="stats" id="currentScore">正确: 0 / 60</div>
+        <button class="btn-list" onclick="toggleMenu()">题目列表</button>
+    </div>
+</nav>
+<div class="progress-container">
+    <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<main class="main">
+    <div class="quiz-card" id="quizCard">
+        <div class="q-meta" id="qNumber">Question 1</div>
+        <div class="question-text" id="questionText">题目加载中...</div>
+        <div class="options-grid" id="optionsGrid">
+            <!-- 按钮将动态注入 -->
+        </div>
+        <div class="explanation" id="explanation">
+            <strong>💡 解析：</strong>
+            <p id="expText"></p>
+        </div>
+    </div>
+
+    <div class="nav-actions">
+        <button class="btn-nav" id="prevBtn" onclick="prevQ()" disabled>上一题</button>
+        <button class="btn-nav btn-next" id="nextBtn" onclick="nextQ()">下一题</button>
+    </div>
+</main>
+
+<!-- 菜单弹窗 -->
+<div class="overlay" id="menuOverlay">
+    <div class="menu-modal">
+        <div class="menu-header">
+            <h3>快速跳转至题目</h3>
+            <button class="btn-list" onclick="toggleMenu()">关闭</button>
+        </div>
+        <div class="grid-container" id="jumpGrid"></div>
+        <div style="padding: 1rem; text-align: center; font-size: 0.75rem; color: var(--text-muted); background: #fffbeb; color: #92400e;">
+            * 跳转至该题将清空作答状态，以便重新练习。
+        </div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { id: 1, q: "Java有三种平台，分别为：Java ME、Java EE和", options: ["JDK", "JVM", "NetBeans", "Java SE"], ans: "D", exp: "Java平台分为三大版本：Java SE（标准版）、Java EE（企业版）和Java ME（微型版）。JDK是工具包，JVM是运行环境。" },
+        { id: 2, q: "Java程序的基本元素包括变量、关键字、基本数据类型和", options: ["类", "对象", "方法", "复合类型"], ans: "D", exp: "Java数据类型分为基本类型和复合类型（包括类、接口、数组）。" },
+        { id: 3, q: "以下不属于整型常量的是", options: ["-12", "34L", "-5E9", "0175"], ans: "C", exp: "-5E9是科学计数法，在Java中默认为double型（浮点型）。" },
+        { id: 4, q: "下列代码片段的执行结果是\nfloat t=9.0f; int q=5;\nSystem.out.println((t++)*(--q));", options: ["40", "36", "40.0", "36.0"], ans: "D", exp: "t++先参与运算(9.0)，--q先自减(4)，结果为36.0。注意float参与运算结果为浮点数。" },
+        { id: 5, q: "下面关于Java语言的return语句的描述中，错误的是", options: ["return是一种跳转语句", "return语句后必须跟一个表达式", "return语句用在方法中，用于从方法中返回", "一个方法中可以包含多个return语句，但每次只有一个起作用"], ans: "B", exp: "void类型的方法中，return后面不需要跟表达式。" },
+        { id: 6, q: "M类中有一个没有形式参数，且没有返回值的方法method，若要使得用M.method()就可以调用该方法，则其形式应该是", options: ["static method()", "public method()", "final void method()", "static void method()"], ans: "D", exp: "通过类名直接调用必须是static，无返回值必须用void。" },
+        { id: 7, q: "下列关于抽象类的说法中正确的是", options: ["Java抽象类中的方法都是抽象方法", "可以用new运算符创建抽象类的实例", "构造方法、静态方法和私有方法都可以成为抽象方法", "当子类继承抽象类时，若未实现父类的所有抽象方法，则这个子类仍为抽象类"], ans: "D", exp: "子类必须实现抽象类所有抽象方法，否则子类也必须是抽象类。" },
+        { id: 8, q: "如果要抛出异常，应使用的子句是", options: ["try", "throw", "catch", "finally"], ans: "B", exp: "throw用于手动抛出异常；throws用于方法声明中。" },
+        { id: 9, q: "下列特点中，属于Java虚拟机执行特点的是", options: ["字节代码", "编译执行", "静态连接", "多线程调用"], ans: "A", exp: "JVM的核心执行对象是字节码（Bytecode）。" },
+        { id: 10, q: "下列有关事件监听器的说法正确的是", options: ["一个组件上不可以注册多个事件监听器", "一个事件监听器可以被注册到多个组件上", "一个组件上注册多个事件监听器会发生冲突", "一个组件上注册多个事件监听器，只有最后一个起作用"], ans: "B", exp: "Java事件模型支持一个监听器绑定多个组件，也支持一个组件绑定多个监听器。" },
+        { id: 11, q: "以“/**”开始，以“*/”结束的是", options: ["单行注释语句", "片段注释语句", "功能性注释语句", "可生成帮助文档的注释语句"], ans: "D", exp: "这是javadoc文档注释，用于生成API说明文档。" },
+        { id: 12, q: "下列代码的执行结果是\nint a=4,b=6,c=8; String s=\"abc\";\nSystem.out.println(a+b+s+c);", options: ["ababcc", "464688", "46abc8", "10abc8"], ans: "D", exp: "a+b计算得10，拼接字符串得\"10abc\"，再拼接c得\"10abc8\"。" },
+        { id: 13, q: "以下不可作为Java语言用户自定义标识符的是", options: ["a1", "$a1", "_x1", "23x"], ans: "D", exp: "标识符不能以数字开头。" },
+        { id: 14, q: "下列标识符中合法的是", options: ["_book", "5files", "+static", "-3.14159"], ans: "A", exp: "标识符只能由字母、数字、下划线和$组成，且不能以数字开头。" },
+        { id: 15, q: "下面关于Java语言switch语句描述正确的是", options: ["switch语句的表达式可以是字符串", "case后面的常量可以相同", "switch语句中，default子句是可选的", "switch语句体必须是带花括号{}的语句块"], ans: "C", exp: "default子句不是必须的。注意Java 7后支持字符串，但'default可选'是经典的基础语法结论。" },
+        { id: 16, q: "下列有关继承中子类构造方法特性的描述中，错误的是", options: ["包含super的Java语句可以出现在构造方法的任意位置", "子类对象创建时，首先调用父类的构造方法", "系统可自动调用父类的无参构造方法", "super语句必须是子类构造方法中的第一个可执行语句"], ans: "A", exp: "super()调用必须放在构造方法的第一行。" },
+        { id: 17, q: "要使类的某个成员方法成为属于整个类的“类方法”，应使用修饰符", options: ["class", "final", "static", "public"], ans: "C", exp: "static修饰的方法是静态方法，也叫类方法。" },
+        { id: 18, q: "下列对catch子句的排列中，正确的是", options: ["如何排列都正确", "子类在先，父类在后", "父类在先，子类在后", "有继承关系的异常不能在同一个try内"], ans: "B", exp: "异常捕获应遵循从小到大的原则。" },
+        { id: 19, q: "下列方法中能够用来实现线程间通信的是", options: ["run", "join", "sleep", "notify"], ans: "D", exp: "notify()、wait()等用于线程间的协作与通信。" },
+        { id: 20, q: "下列类中， 不能访问或调用以protected修饰的域和方法的是", options: ["该类的父类", "域和方法所在的类", "同一个包里的其他类", "其他包中该类的子类"], ans: "A", exp: "protected对同包及子类可见，父类不一定能看到子类的受保护成员。" },
+        { id: 21, q: "Java源代码声明所属包的语句是", options: ["class", "method", "import", "package"], ans: "D", exp: "package语句用于声明包名。" },
+        { id: 22, q: "下列属于反斜杠字符的正确表示的是", options: ["\\", "\\\\", "*\\\\", "\\'\\'"], ans: "B", exp: "双反斜杠代表转义后的单个反斜杠。" },
+        { id: 23, q: "下列描述中正确的是", options: ["局部变量的名字不能与类的成员变量同名", "定义方法时可以不说明其返回类型", "局部变量可以在类的任意方法中使用", "成员方法可以处理各种数据变量"], ans: "D", exp: "方法可以处理成员变量、参数和方法内部定义的局部变量。" },
+        { id: 24, q: "假设int x=23; int y=98, boolean a=true，值为true的是", options: ["boolean c=!a", "boolean c=x>y", "boolean c=x>(y-100)", "boolean c=!a && (x<=y)"], ans: "C", exp: "x=23, y-100=-2，23 > -2 成立。" },
+        { id: 25, q: "对于 toString() 方法的使用，以下命题正确的是", options: ["toString()方法覆盖了super.toString()方法", "super.toString()方法覆盖了toString()方法", "toString()方法重载了super.toString()方法", "super.toString()方法重载了toString()方法"], ans: "A", exp: "在子类定义同名同参方法即为覆盖。" },
+        { id: 26, q: "java中所有异常对象都必须是它的实例或子类实例：", options: ["Error", "Exception", "Throwable", "RuntimeException"], ans: "C", exp: "Throwable是所有异常和错误的超类。" },
+        { id: 27, q: "下列有关异常处理机制的描述中，错误的是", options: ["一个try可能与多个catch配合", "catch用来捕捉try产生的异常", "不论是否有异常，finally都会执行", "没有用try监视的异常系统无法抛出"], ans: "D", exp: "运行时异常（RuntimeException）即使不用try监视也会由系统抛出。" },
+        { id: 28, q: "计算机中的流是", options: ["流动的字节", "流动的对象", "流动的文件", "流动的数据缓冲区"], ans: "D", exp: "流是指一组有序的数据序列，常通过缓冲区实现。" },
+        { id: 29, q: "对于可独立运行的Java应用程序，下列说法正确的是", options: ["无需main方法", "必须有一个main方法", "可以有零个或多个main方法", "可以有多个重载关系的main方法"], ans: "B", exp: "主程序入口必须是main方法。" },
+        { id: 30, q: "图形用户界面的简称是", options: ["UI", "GUI", "graphic", "User Interface"], ans: "B", exp: "GUI stands for Graphical User Interface." },
+        { id: 31, q: "反映Java程序并行机制的特点是", options: ["安全性", "多线程", "跨平台", "可移植"], ans: "B", exp: "多线程支持并发/并行运行。" },
+        { id: 32, q: "以下对Java中OOP特性的描述正确的是", options: ["每个类只能有一个构造方法", "支持单一和多重继承", "类是Java程序的基本单位", "抽象类可生成对象实例"], ans: "C", exp: "Java只支持单继承；类是Java的基本组成单元。" },
+        { id: 33, q: "以下不属于 Java语言构造数据类型的是", options: ["Float", "boolean", "String", "Integer"], ans: "B", exp: "boolean是Java的8种基本数据类型之一。" },
+        { id: 34, q: "下列数中代表八进制整数的是", options: ["0XA6", "-1E3", "1840", "0144"], ans: "D", exp: "八进制数以0开头。" },
+        { id: 35, q: "以下关于Java语言表达式的描述中， 错误的是", options: ["表达式的操作数不可以是常量", "表达式的操作数可以是方法调用", "单个常、变量是最简单的表达式", "每个变量必须有一个确定的值"], ans: "A", exp: "常量当然可以作为操作数。" },
+        { id: 36, q: "类Person和类Student（Student extends Person）的关系是", options: ["包含关系", "继承关系", "关联关系", "语法错误"], ans: "B", exp: "extends关键字表示继承关系。" },
+        { id: 37, q: "下列内容属于异常的含义是", options: ["程序的语法错误", "程序编译错误", "程序预先定义好的异常事件", "程序编译或运行中所发生的异常事件"], ans: "D", exp: "异常是程序执行期间发生的非正常事件。" },
+        { id: 38, q: "检索压缩文件时建立的压缩文件输入流对象，参数通常为", options: ["以选中的压缩文件为参数", "以BufferedReader对象为参数", "以FileInputStream对象为参数", "以InputStreamReader对象为参数"], ans: "C", exp: "压缩流通常套接在文件输入流之上。" },
+        { id: 40, q: "对TextField对象的事件进行监听和处理要实现的接口是", options: ["ActionListener", "FocusListener", "WindowListener", "MouseMotionListener"], ans: "A", exp: "TextField常用ActionListener监听回车等动作。" },
+        { id: 41, q: "以下四个类Test的声明中，可以被任意类访问的是", options: ["abstract class Test", "public class Test", "class Test extends Object", "private class Test"], ans: "B", exp: "public修饰符具有最大的访问权限。" },
+        { id: 42, q: "生成的字节码文件后缀名为", options: [".exe", ".obj", ".java", ".class"], ans: "D", exp: ".class是Java编译后的字节码文件。" },
+        { id: 43, q: "下面关于Java语言条件选择语句的描述中正确的是", options: ["else子句可以单独使用", "if语句必须和else配对使用", "if语句中条件可以是任意表达式", "if语句中内嵌的语句块可以是另一个if语句"], ans: "D", exp: "if语句可以嵌套。" },
+        { id: 44, q: "创建一个二维数组a[2][3]，Java语句中能实现上述要求的是", options: ["int a[][];", "int a=new int[2][3];", "int[][] a=int [2][3]", "int[][] a=new int[2][3];"], ans: "D", exp: "数组定义的标准语法。" },
+        { id: 45, q: "下列类声明语句中，正确的是", options: ["abstract public newClass class", "public abstract final class newClass", "public class newClass extends superClass", "public final abstract class newClass extends superClass"], ans: "C", exp: "C项符合标准的类声明与继承语法。" },
+        { id: 46, q: "关于用abstract定义的类，下列说法正确的为", options: ["可以被实例化", "不能派生子类", "可以定义变量", "可以被继承和生成实例"], ans: "C", exp: "可以声明抽象类类型的变量（引用），但不能实例化对象。" },
+        { id: 47, q: "自定义异常类可以从其继承的是", options: ["Error", "AWTError", "Exception及其子类", "VirtualMachineError"], ans: "C", exp: "通常继承Exception或其子类。" },
+        { id: 48, q: "能够写内存的类是", options: ["StringWriter", "PrintWriter", "FileOutputStream", "ByteArrayOutputStream"], ans: "D", exp: "ByteArrayOutputStream是在内存中开辟字节数组。" },
+        { id: 49, q: "Frame默认的布局管理器是", options: ["FlowLayout", "CardLayout", "GridLayout", "BorderLayout"], ans: "D", exp: "Frame/JFrame默认使用边界布局。" },
+        { id: 50, q: "Swing组件中的复选框组件类是", options: ["JLabel", "JButton", "JCheckBox", "JRadioButton"], ans: "C", exp: "JCheckBox是复选框，JRadioButton是单选框。" },
+        { id: 51, q: "为了使数据能在本类之外被直接访问，在定义类时声明为", options: ["public", "protect", "private", "default"], ans: "A", exp: "public成员对所有类可见。" },
+        { id: 52, q: "下列关于Java对象释放的说法中不正确的是", options: ["是由程序员编写析构函数完成的", "System.gc()可以在任意时刻进行", "虚拟机自动完成释放", "垃圾收集优先级较低"], ans: "A", exp: "Java没有析构函数，由垃圾回收器（GC）自动管理。" },
+        { id: 53, q: "下面关于for语句的描述中，正确的是", options: ["迭代因子不能是空语句", "初始化部分不能是空语句", "条件判断部分不能是空语句", "初始化、条件判断和迭代因子都可以是空语句"], ans: "D", exp: "for(;;)是一个无限循环，三部分均可省略。" },
+        { id: 54, q: "以下不属于Java关键字的是", options: ["super", "new", "package", "delete"], ans: "D", exp: "Java中没有delete关键字。" },
+        { id: 55, q: "Java的整型数据类型中，需要内存空间最多的是", options: ["int", "byte", "short", "long"], ans: "D", exp: "long占用8字节（64位）。" },
+        { id: 56, q: "当方法遇到异常又不知道如何处理时，下列做法正确的是", options: ["捕获异常", "抛出异常", "嵌套异常", "声明抛出异常"], ans: "D", exp: "使用throws关键字在方法签名中声明抛出异常。" },
+        { id: 57, q: "在Java中，由Java编译器自动导入的包是", options: ["java.awt", "java.lang", "java.util", "java.applet"], ans: "B", exp: "java.lang是核心类库，默认自动导入。" },
+        { id: 58, q: "容器Panel和它的子类Applet默认的布局管理器是", options: ["BoxLayout", "FlowLayout", "GridLayout", "BorderLayout"], ans: "B", exp: "Panel默认使用流式布局。" },
+        { id: 59, q: "Java中标准输出输入包是", options: ["java.io", "java.awt", "java.lang", "java.util"], ans: "A", exp: "io代表Input/Output。" },
+        { id: 60, q: "既具有组件功能，又能包含其他组件的GUI单元是", options: ["容器", "面板", "基本组件", "用户自定义组件"], ans: "A", exp: "Container类及其子类。" }
+    ];
+
+    let currentIdx = 0;
+    let answers = {}; // 存储作答记录 {index: char}
+    let score = 0;
+
+    // 初始化显示
+    function init() {
+        renderQuestion();
+        renderJumpGrid();
+    }
+
+    // 渲染当前题目
+    function renderQuestion() {
+        const q = quizData[currentIdx];
+        document.getElementById('qNumber').innerText = `第 ${currentIdx + 1} 题 / 共 60 题`;
+        document.getElementById('questionText').innerText = q.q;
+        
+        const grid = document.getElementById('optionsGrid');
+        grid.innerHTML = '';
+        
+        const expBox = document.getElementById('explanation');
+        const hasAnswered = answers[currentIdx] !== undefined;
+
+        q.options.forEach((opt, idx) => {
+            const char = String.fromCharCode(65 + idx);
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            
+            if (hasAnswered) {
+                btn.disabled = true;
+                btn.classList.add('disabled');
+                if (char === q.ans) btn.classList.add('correct');
+                else if (char === answers[currentIdx]) btn.classList.add('wrong');
+            } else {
+                btn.onclick = () => selectOption(char);
+            }
+
+            btn.innerHTML = `<span class="char">${char}</span> <span>${opt}</span>`;
+            grid.appendChild(btn);
+        });
+
+        if (hasAnswered) {
+            expBox.classList.add('show');
+            document.getElementById('expText').innerText = q.exp || "知识点解析补充中...";
+        } else {
+            expBox.classList.remove('show');
+        }
+
+        // 按钮状态
+        document.getElementById('prevBtn').disabled = currentIdx === 0;
+        document.getElementById('nextBtn').innerText = currentIdx === 59 ? "完成复习" : "下一题";
+        
+        // 进度条
+        const prog = ((currentIdx + 1) / 60) * 100;
+        document.getElementById('progressBar').style.width = prog + '%';
+
+        updateScoreDisplay();
+    }
+
+    // 选择选项
+    function selectOption(char) {
+        answers[currentIdx] = char;
+        if (char === quizData[currentIdx].ans) score++;
+        renderQuestion();
+        renderJumpGrid(); // 更新网格颜色
+    }
+
+    // 渲染跳转网格
+    function renderJumpGrid() {
+        const grid = document.getElementById('jumpGrid');
+        grid.innerHTML = '';
+        for (let i = 0; i < 60; i++) {
+            const item = document.createElement('div');
+            item.className = 'grid-item';
+            if (i === currentIdx) item.classList.add('current');
+            else if (answers[i]) item.classList.add('answered');
+            
+            item.innerText = i + 1;
+            item.onclick = () => jumpTo(i);
+            grid.appendChild(item);
+        }
+    }
+
+    // 跳转逻辑（带重置）
+    function jumpTo(idx) {
+        if (answers[idx] !== undefined) {
+            // 如果已答，则重置分数和答案
+            if (answers[idx] === quizData[idx].ans) score--;
+            delete answers[idx];
+        }
+        currentIdx = idx;
+        renderQuestion();
+        toggleMenu();
+    }
+
+    function nextQ() {
+        if (currentIdx < 59) {
+            currentIdx++;
+            renderQuestion();
+        } else {
+            showFinalResults();
+        }
+    }
+
+    function prevQ() {
+        if (currentIdx > 0) {
+            currentIdx--;
+            renderQuestion();
+        }
+    }
+
+    function toggleMenu() {
+        const overlay = document.getElementById('menuOverlay');
+        overlay.classList.toggle('show');
+        if (overlay.classList.contains('show')) renderJumpGrid();
+    }
+
+    function updateScoreDisplay() {
+        document.getElementById('currentScore').innerText = `正确: ${score} / 60`;
+    }
+
+    function showFinalResults() {
+        const container = document.querySelector('.main');
+        const percent = Math.round((score / 60) * 100);
+        container.innerHTML = `
+            <div class="quiz-card results-modal animate-in">
+                <div style="font-size: 4rem;">🏆</div>
+                <h2 style="font-size: 1.5rem; font-weight: 800; margin-top: 1rem;">复习结束！</h2>
+                <div class="score-big">${percent}%</div>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">总得分：${score} / 60</p>
+                <button class="btn-nav btn-next" onclick="location.reload()" style="margin: 0 auto;">重新开始复习</button>
+            </div>
+        `;
+    }
+
+    // 启动
+    window.onload = init;
+</script>
+
+</body>
+</html>
